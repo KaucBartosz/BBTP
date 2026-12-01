@@ -2,10 +2,10 @@
 export const STRINGS = {
   pl: {
     'instructions':
-      'Zadanie Go/No-Go\n\nNaciśnij dowolny klawisz (np. SPACJA, ENTER, strzałka, + lub -), gdy zobaczysz KWADRAT (biały).\nNIE naciskaj niczego, gdy zobaczysz TRÓJKĄT (biały).\n\nMożesz też kliknąć lewym przyciskiem myszy lub dotknąć ekranu.\n\nNaciśnij SPACJĘ lub ENTER, aby rozpocząć.',
-    'break': 'Przerwa. Naciśnij SPACJĘ lub ENTER, aby kontynuować.',
+      'Zadanie Go/No-Go\n\nGdy zobaczysz KWADRAT (biały), zareaguj jak najszybciej. Odpowiedz:\n- klawiszem: SPACJA, ENTER, strzałka, + lub -\n- lewym przyciskiem myszy\n- dotknięciem ekranu\n\nNIE reaguj na TRÓJKĄT (biały).\n\nAby rozpocząć: SPACJA, ENTER, klik lub dotyk.',
+    'break': 'Przerwa. Naciśnij dowolny klawisz, kliknij lub dotknij ekranu, aby kontynuować.',
     'postTraining':
-      'Koniec treningu\n\nTeraz zacznie się zadanie właściwe - zasady są te same,\nale nie będzie się wyświetlać informacja o poprawności reakcji.\n\nZasady:\nNaciśnij dowolny z klawiszy: SPACJA, ENTER, strzałki, + lub -, gdy zobaczysz KWADRAT (biały).\nNIE naciskaj niczego, gdy zobaczysz TRÓJKĄT (biały).\n\nMożesz też kliknąć lewym przyciskiem myszy lub dotknąć ekranu.\n\nNaciśnij SPACJĘ lub ENTER, aby rozpocząć zadanie.',
+      'Koniec treningu\n\nTeraz zadanie właściwe - zasady bez zmian,\nale bez informacji o poprawności reakcji.\n\nOdpowiadaj na KWADRAT (biały):\n- klawiszem: SPACJA, ENTER, strzałka, + lub -\n- lewym przyciskiem myszy\n- dotknięciem ekranu\n\nNIE reaguj na TRÓJKĄT (biały).\n\nAby rozpocząć: SPACJA, ENTER, klik lub dotyk.',
     'feedback.correct': 'Dobrze',
     'feedback.wrong': 'Źle',
     'quit.thanks': 'Dziękujemy za udział w badaniu.',
@@ -15,10 +15,10 @@ export const STRINGS = {
   },
   en: {
     'instructions':
-      'Go/No-Go task\n\nPress any key (e.g. SPACE, ENTER, an arrow key, + or -) when you see a SQUARE (white).\nDo NOT press anything when you see a TRIANGLE (white).\n\nYou can also click with the left mouse button or touch the screen.\n\nPress SPACE or ENTER to begin.',
-    'break': 'Break. Press SPACE or ENTER to continue.',
+      'Go/No-Go task\n\nWhen you see a SQUARE (white), respond as fast as you can. You can respond by:\n- key: SPACE, ENTER, an arrow key, + or -\n- left mouse button\n- touching the screen\n\nDo NOT respond to a TRIANGLE (white).\n\nTo begin: SPACE, ENTER, click or touch.',
+    'break': 'Break. Press any key, click or touch the screen to continue.',
     'postTraining':
-      'End of practice\n\nThe real task starts now - the rules are the same,\nbut no feedback about response correctness will be shown.\n\nRules:\nPress any key (e.g. SPACE, ENTER, an arrow key, + or -) when you see a SQUARE (white).\nDo NOT press anything when you see a TRIANGLE (white).\n\nYou can also click with the left mouse button or touch the screen.\n\nPress SPACE or ENTER to start the task.',
+      'End of practice\n\nThe real task starts now - same rules,\nbut no feedback about response correctness.\n\nRespond to a SQUARE (white):\n- key: SPACE, ENTER, an arrow key, + or -\n- left mouse button\n- touching the screen\n\nDo NOT respond to a TRIANGLE (white).\n\nTo start: SPACE, ENTER, click or touch.',
     'feedback.correct': 'Correct',
     'feedback.wrong': 'Wrong',
     'quit.thanks': 'Thank you for taking part in the study.',

@@ -65,7 +65,7 @@ async function experimentInit() {
   globalClock = new util.Clock();
   routineTimer = new util.CountdownTimer();
 
-  instrText = new visual.TextStim({ win: psychoJS.window, name: 'instrText', text: t('instructions'), height: 0.05, wrapWidth: 1.8 });
+  instrText = new visual.TextStim({ win: psychoJS.window, name: 'instrText', text: t('instructions'), height: 0.05, wrapWidth: 1.5 });
   instrKey = new core.Keyboard({ psychoJS, clock: new util.Clock(), waitForStart: true });
 
   trialKey = new core.Keyboard({ psychoJS, clock: new util.Clock(), waitForStart: true });
@@ -87,7 +87,7 @@ async function experimentInit() {
   feedbackText = new visual.TextStim({ win: psychoJS.window, name: 'feedbackText', text: '', height: 0.1 });
   feedbackClock = new util.Clock();
 
-  breakText = new visual.TextStim({ win: psychoJS.window, name: 'breakText', text: t('break'), height: 0.05, wrapWidth: 1.8 });
+  breakText = new visual.TextStim({ win: psychoJS.window, name: 'breakText', text: t('break'), height: 0.05, wrapWidth: 1.5 });
   breakKey = new core.Keyboard({ psychoJS, clock: new util.Clock(), waitForStart: true });
 
   postTrainingText = new visual.TextStim({
