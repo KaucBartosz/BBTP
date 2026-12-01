@@ -1,253 +1,114 @@
-/***************
- * Gonogo *
- ***************/
+import { core, data, util, visual } from './lib/psychojs-2025.1.1.js';
+import { lang, t } from './i18n.js';
+import { localizePsychoJSDialogs } from './dialog-i18n.js';
 
-import { core, data, sound, util, visual, hardware } from './lib/psychojs-2025.1.1.js';
 const { PsychoJS } = core;
-const { TrialHandler, MultiStairHandler } = data;
+const { TrialHandler } = data;
 const { Scheduler } = util;
-//some handy aliases as in the psychopy scripts;
-const { abs, sin, cos, PI: pi, sqrt } = Math;
-const { round } = util;
 
+// Klawisze akceptowane jako reakcja Go (spacja, Enter, strzałki, +, -).
+const RESPONSE_KEYS = ['space', 'return', 'left', 'right', 'up', 'down', 'equal', 'minus', 'num_add', 'num_subtract'];
 
-// store info about the experiment session:
-let expName = 'GoNoGo Figury';  // from the Builder filename that created this script
-let expInfo = {
-  'participant': `${util.pad(Number.parseFloat(util.randint(0, 999999)).toFixed(0), 6)}`,
-  'session': '001',
-};
-let PILOTING = util.getUrlParameters().has('__pilotToken');
+localizePsychoJSDialogs(lang);
 
-// Start code blocks for 'Before Experiment'
-// init psychoJS:
-const psychoJS = new PsychoJS({
-  debug: true
-});
+let expName = 'GoNoGo_Figury';
+let expInfo = { 'participant': util.pad(Math.floor(Math.random() * 1000000).toString(), 6), 'session': '001' };
 
-// open window:
-psychoJS.openWindow({
-  fullscr: true,
-  color: new util.Color('black'),
-  units: 'height',
-  waitBlanking: true,
-  backgroundImage: '',
-  backgroundFit: 'none',
-});
-// schedule the experiment:
-psychoJS.schedule(psychoJS.gui.DlgFromDict({
-  dictionary: expInfo,
-  title: expName
-}));
+const psychoJS = new PsychoJS({ debug: false });
+psychoJS.openWindow({ fullscr: true, color: new util.Color('black'), units: 'height' });
+psychoJS.schedule(psychoJS.gui.DlgFromDict({ dictionary: expInfo, title: expName }));
 
 const flowScheduler = new Scheduler(psychoJS);
 const dialogCancelScheduler = new Scheduler(psychoJS);
-psychoJS.scheduleCondition(function () { return (psychoJS.gui.dialogComponent.button === 'OK'); }, flowScheduler, dialogCancelScheduler);
+psychoJS.scheduleCondition(() => (psychoJS.gui.dialogComponent.button === 'OK'), flowScheduler, dialogCancelScheduler);
 
-// flowScheduler gets run if the participants presses OK
-flowScheduler.add(updateInfo); // add timeStamp
+flowScheduler.add(updateInfo);
 flowScheduler.add(experimentInit);
+
 flowScheduler.add(instructionsRoutineBegin());
 flowScheduler.add(instructionsRoutineEachFrame());
 flowScheduler.add(instructionsRoutineEnd());
-flowScheduler.add(LengthRoutineBegin());
-flowScheduler.add(LengthRoutineEachFrame());
-flowScheduler.add(LengthRoutineEnd());
-const trialsLoopScheduler = new Scheduler(psychoJS);
-flowScheduler.add(trialsLoopBegin(trialsLoopScheduler));
-flowScheduler.add(trialsLoopScheduler);
-flowScheduler.add(trialsLoopEnd);
 
+const trainingLoopScheduler = new Scheduler(psychoJS);
+flowScheduler.add(trainingLoopBegin(trainingLoopScheduler));
+flowScheduler.add(trainingLoopScheduler);
+flowScheduler.add(trainingLoopEnd);
+flowScheduler.add(postTrainingRoutineBegin());
+flowScheduler.add(postTrainingRoutineEachFrame());
+flowScheduler.add(postTrainingRoutineEnd());
 
+const blocksLoopScheduler = new Scheduler(psychoJS);
+flowScheduler.add(blocksLoopBegin(blocksLoopScheduler));
+flowScheduler.add(blocksLoopScheduler);
+flowScheduler.add(blocksLoopEnd);
 
-flowScheduler.add(quitPsychoJS, 'Thank you for your patience.', true);
+flowScheduler.add(quitPsychoJS, t('quit.thanks'), true);
+dialogCancelScheduler.add(quitPsychoJS, t('quit.thanks'), false);
 
-// quit if user presses Cancel in dialog box:
-dialogCancelScheduler.add(quitPsychoJS, 'Thank you for your patience.', false);
+psychoJS.start({ expName, expInfo, resources: [] });
 
-psychoJS.start({
-  expName: expName,
-  expInfo: expInfo,
-  resources: [
-    // resources:
-  ]
-});
+let globalClock, routineTimer;
+let instrText, instrKey;
+let trialClock, trialKey;
+let feedbackText, feedbackClock;
+let breakText, breakKey;
+let postTrainingText, postTrainingKey;
+let goStim, nogoStim;
 
-psychoJS.experimentLogger.setLevel(core.Logger.ServerLevel.INFO);
-
-
-var currentLoop;
-var frameDur;
 async function updateInfo() {
-  currentLoop = psychoJS.experiment;  // right now there are no loops
-  expInfo['date'] = util.MonotonicClock.getDateStr();  // add a simple timestamp
-  expInfo['expName'] = expName;
-  expInfo['psychopyVersion'] = '2025.1.1';
-  expInfo['OS'] = window.navigator.platform;
-
-
-  // store frame rate of monitor if we can measure it successfully
-  expInfo['frameRate'] = psychoJS.window.getActualFrameRate();
-  if (typeof expInfo['frameRate'] !== 'undefined')
-    frameDur = 1.0 / Math.round(expInfo['frameRate']);
-  else
-    frameDur = 1.0 / 60.0; // couldn't get a reliable measure so guess
-
-  // add info from the URL:
-  util.addInfoFromUrl(expInfo);
-
-
-
-  psychoJS.experiment.dataFileName = (("." + "/") + `data/${expInfo["participant"]}_${expName}_${expInfo["date"]}`);
-  psychoJS.experiment.field_separator = '\t';
-
-
+  expInfo['date'] = util.MonotonicClock.getDateStr();
+  psychoJS.experiment.dataFileName = `./data/${expInfo.participant}_${expName}_${expInfo.date}`;
   return Scheduler.Event.NEXT;
 }
 
-
-var instructionsClock;
-var instrText;
-var instrKey;
-var DifficultyClock;
-var text;
-var key_diff;
-var trialClock;
-var key_resp;
-var shapeStim;
-var goStim;
-var nogoStim;
-var feedbackClock;
-var feedbackStim;
-var globalClock;
-var routineTimer;
 async function experimentInit() {
-  // Initialize components for Routine "instructions"
-  instructionsClock = new util.Clock();
-  instrText = new visual.TextStim({
-    win: psychoJS.window,
-    name: 'instrText',
-    text: 'Za chwilę na ekranie będą pojawiać się kolejno figury. Twoim zadaniem jest wcisnąć SPACJĘ, gdy pojawi się KOŁO (czerwone) i powstrzymać się od reakcji, gdy pojawi się TRÓJKĄT (niebieski). Aby rozpocząć zadanie, wciśnij SPACJĘ.',
-    font: 'Arial',
-    units: undefined,
-    pos: [0, 0], draggable: false, height: 0.05, wrapWidth: undefined, ori: 0.0,
-    languageStyle: 'LTR',
-    color: new util.Color('white'), opacity: undefined,
-    depth: 0.0
-  });
+  globalClock = new util.Clock();
+  routineTimer = new util.CountdownTimer();
 
-  instrKey = new core.Keyboard({ psychoJS: psychoJS, clock: new util.Clock(), waitForStart: true });
+  instrText = new visual.TextStim({ win: psychoJS.window, name: 'instrText', text: t('instructions'), height: 0.05, wrapWidth: 1.8 });
+  instrKey = new core.Keyboard({ psychoJS, clock: new util.Clock(), waitForStart: true });
 
-  // Initialize components for Routine "Difficulty"
-  DifficultyClock = new util.Clock();
-  text = new visual.TextStim({
-    win: psychoJS.window,
-    name: 'text',
-    text: 'Wybierz poziom trudności:\n\n1 - ŁATWY (1.5 sekundy)\n2 - NORMALNY (1.0 sekunda)\n3 - TRUDNY (0.5 sekundy)\n\nNaciśnij 1, 2 lub 3.',
-    font: 'Arial',
-    units: undefined,
-    pos: [0, 0], draggable: false, height: 0.05, wrapWidth: undefined, ori: 0.0,
-    languageStyle: 'LTR',
-    color: new util.Color('white'), opacity: undefined,
-    depth: 0.0
-  });
-
-  key_diff = new core.Keyboard({ psychoJS: psychoJS, clock: new util.Clock(), waitForStart: true });
-
-  // --- INICJALIZACJA WYBORU DŁUGOŚCI ---
-  LengthClock = new util.Clock();
-  text_len = new visual.TextStim({
-    win: psychoJS.window,
-    name: 'text_len',
-    text: 'Wybierz długość testu:\n\n1 - KRÓTKI (10 prób)\n2 - ŚREDNI (30 prób)\n3 - DŁUGI (60 prób)\n\nNaciśnij 1, 2 lub 3.',
-    font: 'Arial',
-    pos: [0, 0], height: 0.05, wrapWidth: undefined, ori: 0.0,
-    color: new util.Color('white'), opacity: undefined,
-    depth: 0.0
-  });
-  key_len = new core.Keyboard({ psychoJS: psychoJS, clock: new util.Clock(), waitForStart: true });
-
-  // --- NOUS INTEGRATION: INIT ---
-  if (typeof window.electronTest !== 'undefined') {
-    console.log("Nous Launcher wykryty. Blokowanie zapisu CSV.");
-    psychoJS.experiment.save = () => Promise.resolve();
-  }
-
-  // Inicjalizacja zmiennych globalnych (bezpieczniki)
-  window.currentFigure = "Wait";
-  window.trialCondition = "init";
-  window.feedbackColor = "white";
-  window.correctKey = undefined;
-
-  // Domyślne wartości trudności
-  window.decisionTime = 1.0;
-  window.difficultyName = "Normalny (Domyślny)";
-
-  console.log("Eksperyment zainicjowany.");
-  // Initialize components for Routine "trial"
+  trialKey = new core.Keyboard({ psychoJS, clock: new util.Clock(), waitForStart: true });
   trialClock = new util.Clock();
-  // --- NOUS INTEGRATION: INIT ---
-  if (typeof window.electronTest !== 'undefined') {
-    psychoJS.experiment.save = () => Promise.resolve();
-  }
 
-  window.currentFigure = "Wait";
-  window.trialCondition = "init";
-  window.feedbackColor = "white"; // Nowa zmienna
-  key_resp = new core.Keyboard({ psychoJS: psychoJS, clock: new util.Clock(), waitForStart: true });
-
-  goStim = new visual.Polygon({
-    win: psychoJS.window,
-    name: 'goStim',
-    edges: 40,
-    radius: 0.12,
-    fillColor: 'red',
-    lineColor: 'red',
-    lineWidth: 1.5,
-    units: undefined,
-    pos: [0, 0], ori: 0.0,
-    opacity: undefined,
-    depth: -2.0,
-    autoDraw: false
+  goStim = new visual.Rect({
+    win: psychoJS.window, name: 'goStim',
+    width: 0.2, height: 0.2,
+    fillColor: 'white', lineColor: 'white', lineWidth: 1.5,
+    pos: [0, 0], ori: 0.0, opacity: 1.0, autoDraw: false
   });
   nogoStim = new visual.Polygon({
-    win: psychoJS.window,
-    name: 'nogoStim',
-    edges: 3,
-    radius: 0.14,
-    fillColor: 'blue',
-    lineColor: 'blue',
-    lineWidth: 1.5,
-    units: undefined,
-    pos: [0, 0], ori: 0.0,
-    opacity: undefined,
-    depth: -2.0,
-    autoDraw: false
+    win: psychoJS.window, name: 'nogoStim',
+    edges: 3, radius: 0.14,
+    fillColor: 'white', lineColor: 'white', lineWidth: 1.5,
+    pos: [0, 0], ori: 0.0, opacity: 1.0, autoDraw: false
   });
 
-  // Initialize components for Routine "feedback"
+  feedbackText = new visual.TextStim({ win: psychoJS.window, name: 'feedbackText', text: '', height: 0.1 });
   feedbackClock = new util.Clock();
-  feedbackStim = new visual.TextStim({
-    win: psychoJS.window,
-    name: 'feedbackStim',
-    text: '',
-    font: 'Arial',
-    units: undefined,
-    pos: [0, 0], draggable: false, height: 0.15, wrapWidth: undefined, ori: 0.0,
-    languageStyle: 'LTR',
-    color: new util.Color('white'), opacity: undefined,
-    depth: 0.0
+
+  breakText = new visual.TextStim({ win: psychoJS.window, name: 'breakText', text: t('break'), height: 0.05, wrapWidth: 1.8 });
+  breakKey = new core.Keyboard({ psychoJS, clock: new util.Clock(), waitForStart: true });
+
+  postTrainingText = new visual.TextStim({
+    win: psychoJS.window, name: 'postTrainingText',
+    text: t('postTraining'),
+    height: 0.05, wrapWidth: 1.5
   });
+  postTrainingKey = new core.Keyboard({ psychoJS, clock: new util.Clock(), waitForStart: true });
 
-  // Create some handy timers
-  globalClock = new util.Clock();  // to track the time since experiment started
-  routineTimer = new util.CountdownTimer();  // to track time remaining of each (non-slip) routine
+  window.nousData = [];
+  window.blockIndex = 0;
+  if (typeof window.electronTest !== 'undefined') {
+    psychoJS.experiment.save = () => Promise.resolve();
+  }
 
-  // --- Obsługa ekranu dotykowego (GO = dowolne dotknięcie) ---
+  // --- Obsluga ekranu dotykowego ---
   window._touchJustStarted = false;
   window._touchPsychoX = null;
   window._touchPsychoY = null;
   window._touchCanvas = null;
+  window._mouseJustClicked = false;
   let canvas = (psychoJS.window._renderer && psychoJS.window._renderer.view) || document.querySelector('canvas');
   if (canvas) {
     window._touchCanvas = canvas;
@@ -270,949 +131,529 @@ async function experimentInit() {
     }, { passive: false });
     canvas.addEventListener('touchend', function (e) { e.preventDefault(); }, { passive: false });
     canvas.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    canvas.addEventListener('pointerdown', function (e) {
+      // tylko lewy przycisk myszy (dotyk obsługuje touchstart)
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+      if (e.button !== 0) return;
+      window._mouseJustClicked = true;
+    });
+    canvas.addEventListener('mousedown', function (e) {
+      // fallback dla przeglądarek bez Pointer Events
+      if (e.button !== 0 || e.pointerType) return;
+      window._mouseJustClicked = true;
+    });
   }
 
   return Scheduler.Event.NEXT;
 }
 
-
-var t;
-var frameN;
-var continueRoutine;
-var routineForceEnded;
-var instructionsMaxDurationReached;
-var _instrKey_allKeys;
-var instructionsMaxDuration;
-var instructionsComponents;
-function instructionsRoutineBegin(snapshot) {
+function instructionsRoutineBegin() {
   return async function () {
-    //--- Prepare to start Routine 'instructions' ---
-    t = 0;
-    frameN = -1;
-    continueRoutine = true; // until we're told otherwise
-    // keep track of whether this Routine was forcibly ended
-    routineForceEnded = false;
-    instructionsClock.reset();
-    routineTimer.reset();
-    instructionsMaxDurationReached = false;
-    // update component parameters for each repeat
-    instrKey.keys = undefined;
-    instrKey.rt = undefined;
-    _instrKey_allKeys = [];
-    psychoJS.experiment.addData('instructions.started', globalClock.getTime());
-    instructionsMaxDuration = null
-    // keep track of which components have finished
-    instructionsComponents = [];
-    instructionsComponents.push(instrText);
-    instructionsComponents.push(instrKey);
-
-    for (const thisComponent of instructionsComponents)
-      if ('status' in thisComponent)
-        thisComponent.status = PsychoJS.Status.NOT_STARTED;
+    instrKey.keys = undefined; instrKey.clearEvents(); instrKey.start();
+    instrText.setAutoDraw(true);
+    window._touchJustStarted = false;
+    window._mouseJustClicked = false;
     return Scheduler.Event.NEXT;
   }
 }
-
-
 function instructionsRoutineEachFrame() {
   return async function () {
-    //--- Loop for each frame of Routine 'instructions' ---
-    // get current time
-    t = instructionsClock.getTime();
-    frameN = frameN + 1;// number of completed frames (so 0 is the first frame)
-    // update/draw components on each frame
-
-    // *instrText* updates
-    if (t >= 0.0 && instrText.status === PsychoJS.Status.NOT_STARTED) {
-      // keep track of start time/frame for later
-      instrText.tStart = t;  // (not accounting for frame time here)
-      instrText.frameNStart = frameN;  // exact frame index
-
-      instrText.setAutoDraw(true);
-    }
-
-
-    // if instrText is active this frame...
-    if (instrText.status === PsychoJS.Status.STARTED) {
-    }
-
-
-    // *instrKey* updates
-    if (t >= 0.0 && instrKey.status === PsychoJS.Status.NOT_STARTED) {
-      // keep track of start time/frame for later
-      instrKey.tStart = t;  // (not accounting for frame time here)
-      instrKey.frameNStart = frameN;  // exact frame index
-
-      // keyboard checking is just starting
-      psychoJS.window.callOnFlip(function () { instrKey.clock.reset(); });  // t=0 on next screen flip
-      psychoJS.window.callOnFlip(function () { instrKey.start(); }); // start on screen flip
-      psychoJS.window.callOnFlip(function () { instrKey.clearEvents(); });
-    }
-
-    // if instrKey is active this frame...
-    if (instrKey.status === PsychoJS.Status.STARTED) {
-      let theseKeys = instrKey.getKeys({ keyList: 'space', waitRelease: false });
-      _instrKey_allKeys = _instrKey_allKeys.concat(theseKeys);
-      if (_instrKey_allKeys.length > 0) {
-        instrKey.keys = _instrKey_allKeys[_instrKey_allKeys.length - 1].name;  // just the last key pressed
-        instrKey.rt = _instrKey_allKeys[_instrKey_allKeys.length - 1].rt;
-        instrKey.duration = _instrKey_allKeys[_instrKey_allKeys.length - 1].duration;
-        // a response ends the routine
-        continueRoutine = false;
-      }
-    }
-
-    // check for quit (typically the Esc key)
     if (psychoJS.experiment.experimentEnded || psychoJS.eventManager.getKeys({ keyList: ['escape'] }).length > 0) {
-      return quitPsychoJS('The [Escape] key was pressed. Goodbye!', false);
+      return quitPsychoJS(t('quit.escapeCompleted'), true);
+    }
+    let keys = instrKey.getKeys({ waitRelease: false });
+
+    if (window._touchJustStarted && window._touchCanvas) {
+      keys = keys.concat([{ name: 'space', rt: instrKey.clock.getTime(), duration: 0 }]);
+      window._touchJustStarted = false;
+    }
+    if (window._mouseJustClicked && window._touchCanvas) {
+      keys = keys.concat([{ name: 'space', rt: instrKey.clock.getTime(), duration: 0 }]);
+      window._mouseJustClicked = false;
     }
 
-    // check if the Routine should terminate
-    if (!continueRoutine) {  // a component has requested a forced-end of Routine
-      routineForceEnded = true;
-      return Scheduler.Event.NEXT;
-    }
-
-    continueRoutine = false;  // reverts to True if at least one component still running
-    for (const thisComponent of instructionsComponents)
-      if ('status' in thisComponent && thisComponent.status !== PsychoJS.Status.FINISHED) {
-        continueRoutine = true;
-        break;
-      }
-
-    // refresh the screen if continuing
-    if (continueRoutine) {
-      return Scheduler.Event.FLIP_REPEAT;
-    } else {
-      return Scheduler.Event.NEXT;
-    }
-  };
+    if (keys.length > 0) return Scheduler.Event.NEXT;
+    return Scheduler.Event.FLIP_REPEAT;
+  }
 }
-
-
-function instructionsRoutineEnd(snapshot) {
+function instructionsRoutineEnd() {
   return async function () {
-    //--- Ending Routine 'instructions' ---
-    for (const thisComponent of instructionsComponents) {
-      if (typeof thisComponent.setAutoDraw === 'function') {
-        thisComponent.setAutoDraw(false);
-      }
-    }
-    psychoJS.experiment.addData('instructions.stopped', globalClock.getTime());
-    // update the trial handler
-    if (currentLoop instanceof MultiStairHandler) {
-      currentLoop.addResponse(instrKey.corr, level);
-    }
-    psychoJS.experiment.addData('instrKey.keys', instrKey.keys);
-    if (typeof instrKey.keys !== 'undefined') {  // we had a response
-      psychoJS.experiment.addData('instrKey.rt', instrKey.rt);
-      psychoJS.experiment.addData('instrKey.duration', instrKey.duration);
-      routineTimer.reset();
-    }
-
+    instrText.setAutoDraw(false);
     instrKey.stop();
-    // the Routine "instructions" was not non-slip safe, so reset the non-slip timer
-    routineTimer.reset();
-
-    return Scheduler.Event.NEXT;
-  }
-
-}
-
-
-var LengthComponents;
-var LengthClock;
-var text_len;
-var key_len;
-var _key_len_allKeys;
-var LengthMaxDurationReached;
-var LengthMaxDuration;
-
-function LengthRoutineBegin(snapshot) {
-  return async function () {
-    //--- Prepare to start Routine 'Length' ---
-    t = 0;
-    frameN = -1;
-    continueRoutine = true;
-    routineForceEnded = false;
-    LengthClock.reset();
-    routineTimer.reset();
-    LengthMaxDurationReached = false;
-
-    key_len.keys = undefined;
-    key_len.rt = undefined;
-    _key_len_allKeys = [];
-    psychoJS.experiment.addData('Length.started', globalClock.getTime());
-    LengthMaxDuration = null;
-    LengthComponents = [];
-    LengthComponents.push(text_len);
-    LengthComponents.push(key_len);
-
-    for (const thisComponent of LengthComponents)
-      if ('status' in thisComponent)
-        thisComponent.status = PsychoJS.Status.NOT_STARTED;
     return Scheduler.Event.NEXT;
   }
 }
 
-function LengthRoutineEachFrame() {
-  return async function () {
-    t = LengthClock.getTime();
-    frameN = frameN + 1;
-
-    if (t >= 0.0 && text_len.status === PsychoJS.Status.NOT_STARTED) {
-      text_len.tStart = t;
-      text_len.frameNStart = frameN;
-      text_len.setAutoDraw(true);
-    }
-
-    if (t >= 0.0 && key_len.status === PsychoJS.Status.NOT_STARTED) {
-      key_len.tStart = t;
-      key_len.frameNStart = frameN;
-      psychoJS.window.callOnFlip(function () { key_len.clock.reset(); });
-      psychoJS.window.callOnFlip(function () { key_len.start(); });
-      psychoJS.window.callOnFlip(function () { key_len.clearEvents(); });
-    }
-
-    if (key_len.status === PsychoJS.Status.STARTED) {
-      let theseKeys = key_len.getKeys({ keyList: ['1', '2', '3'], waitRelease: false });
-      _key_len_allKeys = _key_len_allKeys.concat(theseKeys);
-      if (_key_len_allKeys.length > 0) {
-        key_len.keys = _key_len_allKeys[_key_len_allKeys.length - 1].name;
-        key_len.rt = _key_len_allKeys[_key_len_allKeys.length - 1].rt;
-        key_len.duration = _key_len_allKeys[_key_len_allKeys.length - 1].duration;
-        continueRoutine = false;
+function generateBlock(numGo, numNoGo, maxConsecutiveNoGo) {
+  let seq = [];
+  while (true) {
+    seq = [];
+    let go = numGo, nogo = numNoGo;
+    for (let i = 0; i < numGo + numNoGo; i++) {
+      if (go === 0) { seq.push('nogo'); nogo--; }
+      else if (nogo === 0) { seq.push('go'); go--; }
+      else {
+        if (Math.random() < go / (go + nogo)) { seq.push('go'); go--; }
+        else { seq.push('nogo'); nogo--; }
       }
     }
-
-    if (psychoJS.experiment.experimentEnded || psychoJS.eventManager.getKeys({ keyList: ['escape'] }).length > 0) {
-      return quitPsychoJS('The [Escape] key was pressed. Goodbye!', false);
+    let maxCons = 0, currentCons = 0;
+    for (let cond of seq) {
+      if (cond === 'nogo') { currentCons++; if (currentCons > maxCons) maxCons = currentCons; }
+      else currentCons = 0;
     }
-
-    if (!continueRoutine) {
-      routineForceEnded = true;
-      return Scheduler.Event.NEXT;
-    }
-
-    continueRoutine = false;
-    for (const thisComponent of LengthComponents)
-      if ('status' in thisComponent && thisComponent.status !== PsychoJS.Status.FINISHED) {
-        continueRoutine = true;
-        break;
-      }
-
-    if (continueRoutine) {
-      return Scheduler.Event.FLIP_REPEAT;
-    } else {
-      return Scheduler.Event.NEXT;
-    }
-  };
+    if (maxCons <= maxConsecutiveNoGo) break;
+  }
+  return seq.map(cond => ({ condition: cond, soa: 2.3 }));
 }
 
-function LengthRoutineEnd(snapshot) {
+let trainingLoop;
+function trainingLoopBegin(scheduler) {
   return async function () {
-    for (const thisComponent of LengthComponents) {
-      if (typeof thisComponent.setAutoDraw === 'function') {
-        thisComponent.setAutoDraw(false);
-      }
+    let trialsArr = generateBlock(5, 5, 3);
+    trainingLoop = new TrialHandler({ psychoJS, nReps: 1, method: TrialHandler.Method.SEQUENTIAL, trialList: trialsArr, name: 'trainingLoop' });
+    psychoJS.experiment.addLoop(trainingLoop);
+    for (const trial of trainingLoop) {
+      let snapshot = trainingLoop.getSnapshot();
+      scheduler.add(importConditions(snapshot));
+      scheduler.add(trialRoutineBegin(snapshot, true));
+      scheduler.add(trialRoutineEachFrame(true));
+      scheduler.add(trialRoutineEnd(snapshot, true));
+      scheduler.add(feedbackRoutineBegin(snapshot));
+      scheduler.add(feedbackRoutineEachFrame());
+      scheduler.add(feedbackRoutineEnd(snapshot));
+      scheduler.add(loopEndIteration(scheduler, snapshot));
     }
-    psychoJS.experiment.addData('Length.stopped', globalClock.getTime());
-    key_len.stop();
-
-    let choice = '1';
-    if (typeof key_len !== 'undefined' && key_len.keys) {
-      if (Array.isArray(key_len.keys)) {
-        choice = key_len.keys[0];
-      } else {
-        choice = key_len.keys;
-      }
-    }
-
-    if (choice === '1') {
-      window.testLength = 10;
-    } else if (choice === '2') {
-      window.testLength = 30;
-    } else if (choice === '3') {
-      window.testLength = 60;
-    } else {
-      window.testLength = 10;
-    }
-
-    console.log('Wybrano dlugosc: ' + window.testLength);
-    psychoJS.experiment.addData('test_length_setting', window.testLength);
-    routineTimer.reset();
-
     return Scheduler.Event.NEXT;
   }
 }
-var choice;
-function DifficultyRoutineEnd(snapshot) {
-  return async function () {
-    //--- Ending Routine 'Difficulty' ---
-    for (const thisComponent of DifficultyComponents) {
-      if (typeof thisComponent.setAutoDraw === 'function') {
-        thisComponent.setAutoDraw(false);
-      }
-    }
-    psychoJS.experiment.addData('Difficulty.stopped', globalClock.getTime());
-    // was no response the correct answer?!
-    if (key_diff.keys === undefined) {
-      if (['None', 'none', undefined].includes('')) {
-        key_diff.corr = 1;  // correct non-response
-      } else {
-        key_diff.corr = 0;  // failed to respond (incorrectly)
-      }
-    }
-    // store data for current loop
-    // update the trial handler
-    if (currentLoop instanceof MultiStairHandler) {
-      currentLoop.addResponse(key_diff.corr, level);
-    }
-    psychoJS.experiment.addData('key_diff.keys', key_diff.keys);
-    psychoJS.experiment.addData('key_diff.corr', key_diff.corr);
-    if (typeof key_diff.keys !== 'undefined') {  // we had a response
-      psychoJS.experiment.addData('key_diff.rt', key_diff.rt);
-      psychoJS.experiment.addData('key_diff.duration', key_diff.duration);
-      routineTimer.reset();
-    }
-
-    key_diff.stop();
-    // --- OBSŁUGA WYBORU TRUDNOŚCI ---
-    // Zakładamy, że masz komponent klawiatury o nazwie 'key_diff'
-
-    let choice = '2'; // Domyślny fallback
-
-    if (typeof key_diff !== 'undefined' && key_diff.keys) {
-      // PsychoJS może zwrócić tablicę ['1'] lub string '1'
-      if (Array.isArray(key_diff.keys)) {
-        choice = key_diff.keys[0];
-      } else {
-        choice = key_diff.keys;
-      }
-    }
-
-    // Ustawienie parametrów w zależności od klawisza
-    if (choice === '1') {
-      window.decisionTime = 1.5;
-      window.difficultyName = "Łatwy (1.5s)";
-    } else if (choice === '3') {
-      window.decisionTime = 0.5;
-      window.difficultyName = "Trudny (0.5s)";
-    } else {
-      window.decisionTime = 1.0;
-      window.difficultyName = "Normalny (1.0s)";
-    }
-
-    console.log(`Wybrano poziom: ${window.difficultyName}`);
-
-    // Zapisz wybór do danych (dla pewności)
-    psychoJS.experiment.addData('difficulty_level', window.difficultyName);
-    psychoJS.experiment.addData('decision_time_setting', window.decisionTime);
-    // the Routine "Difficulty" was not non-slip safe, so reset the non-slip timer
-    routineTimer.reset();
-
-    return Scheduler.Event.NEXT;
-  }
-}
-
-
-var trials;
-function trialsLoopBegin(trialsLoopScheduler, snapshot) {
-  return async function () {
-    // update internal variables (.thisN etc) of the loop
-
-    // set up handler to look after randomisation of conditions etc
-    trials = new TrialHandler({
-      psychoJS: psychoJS,
-      nReps: window.testLength || 10, method: TrialHandler.Method.RANDOM,
-      extraInfo: expInfo, originPath: undefined,
-      trialList: undefined,
-      seed: undefined, name: 'trials'
-    });
-    psychoJS.experiment.addLoop(trials); // add the loop to the experiment
-    currentLoop = trials;  // we're now the current loop
-
-    // Schedule all the trials in the trialList:
-    for (const thisTrial of trials) {
-      snapshot = trials.getSnapshot();
-      trialsLoopScheduler.add(importConditions(snapshot));
-      trialsLoopScheduler.add(trialRoutineBegin(snapshot));
-      trialsLoopScheduler.add(trialRoutineEachFrame());
-      trialsLoopScheduler.add(trialRoutineEnd(snapshot));
-      trialsLoopScheduler.add(feedbackRoutineBegin(snapshot));
-      trialsLoopScheduler.add(feedbackRoutineEachFrame());
-      trialsLoopScheduler.add(feedbackRoutineEnd(snapshot));
-      trialsLoopScheduler.add(trialsLoopEndIteration(trialsLoopScheduler, snapshot));
-    }
-
-    return Scheduler.Event.NEXT;
-  }
-}
-
-
-async function trialsLoopEnd() {
-  // terminate loop
-  psychoJS.experiment.removeLoop(trials);
-  // update the current loop from the ExperimentHandler
-  if (psychoJS.experiment._unfinishedLoops.length > 0)
-    currentLoop = psychoJS.experiment._unfinishedLoops.at(-1);
-  else
-    currentLoop = psychoJS.experiment;  // so we use addData from the experiment
+async function trainingLoopEnd() {
+  if (trainingLoop) psychoJS.experiment.removeLoop(trainingLoop);
   return Scheduler.Event.NEXT;
 }
 
-
-function trialsLoopEndIteration(scheduler, snapshot) {
-  // ------Prepare for next entry------
+function postTrainingRoutineBegin() {
   return async function () {
-    if (typeof snapshot !== 'undefined') {
-      // ------Check if user ended loop early------
-      if (snapshot.finished) {
-        // Check for and save orphaned data
-        if (psychoJS.experiment.isEntryEmpty()) {
-          psychoJS.experiment.nextEntry(snapshot);
-        }
-        scheduler.stop();
-      } else {
-        psychoJS.experiment.nextEntry(snapshot);
-      }
-      return Scheduler.Event.NEXT;
-    }
-  };
-}
-
-
-var trialMaxDurationReached;
-var _key_resp_allKeys;
-var trialMaxDuration;
-var trialComponents;
-function trialRoutineBegin(snapshot) {
-  return async function () {
-    TrialHandler.fromSnapshot(snapshot); // ensure that .thisN vals are up to date
-
-    //--- Prepare to start Routine 'trial' ---
-    t = 0;
-    frameN = -1;
-    continueRoutine = true; // until we're told otherwise
-    // keep track of whether this Routine was forcibly ended
-    routineForceEnded = false;
-    trialClock.reset();
-    routineTimer.reset();
-    trialMaxDurationReached = false;
-    // update component parameters for each repeat
-    // --- LOGIKA PRÓBY ---
-
-    // 1. Losowanie figury: koło = GO, trójkąt = NOGO
-    let isGo = Math.random() < 0.5;
-    if (isGo) {
-      window.trialCondition = 'go';
-      window.correctKey = 'space';
-      window.currentFigure = 'circle';
-      window.currentColor = 'red';
-    } else {
-      window.trialCondition = 'nogo';
-      window.correctKey = undefined;
-      window.currentFigure = 'triangle';
-      window.currentColor = 'blue';
-    }
-
-    // 2. Wybór aktywnego stimulusu
-    let inactiveStim = isGo ? nogoStim : goStim;
-    inactiveStim.setAutoDraw(false);
-    shapeStim = isGo ? goStim : nogoStim;
-
-    // Resetowanie zmiennych pomocniczych
-    window.feedbackColor = 'white';
-    key_resp.keys = undefined;
-    key_resp.rt = undefined;
-    _key_resp_allKeys = [];
-
-    // Reset stanu dotyku na początek próby
+    postTrainingKey.keys = undefined; postTrainingKey.clearEvents(); postTrainingKey.start();
+    postTrainingText.setAutoDraw(true);
     window._touchJustStarted = false;
-    window._touchPsychoX = null;
-    window._touchPsychoY = null;
-
-    psychoJS.experiment.addData('trial.started', globalClock.getTime());
-    trialMaxDuration = null
-    // keep track of which components have finished
-    trialComponents = [];
-    trialComponents.push(key_resp);
-    trialComponents.push(shapeStim);
-
-    for (const thisComponent of trialComponents)
-      if ('status' in thisComponent)
-        thisComponent.status = PsychoJS.Status.NOT_STARTED;
-
-    let _inactive = (window.trialCondition === 'go') ? nogoStim : goStim;
-    _inactive.status = PsychoJS.Status.FINISHED;
+    window._mouseJustClicked = false;
+    return Scheduler.Event.NEXT;
+  }
+}
+function postTrainingRoutineEachFrame() {
+  return async function () {
+    if (psychoJS.experiment.experimentEnded || psychoJS.eventManager.getKeys({ keyList: ['escape'] }).length > 0) {
+      return quitPsychoJS(t('quit.escapeCompleted'), true);
+    }
+    let keys = postTrainingKey.getKeys({ waitRelease: false });
+    if (window._touchJustStarted && window._touchCanvas) {
+      keys = keys.concat([{ name: 'space', rt: postTrainingKey.clock.getTime(), duration: 0 }]);
+      window._touchJustStarted = false;
+    }
+    if (window._mouseJustClicked && window._touchCanvas) {
+      keys = keys.concat([{ name: 'space', rt: postTrainingKey.clock.getTime(), duration: 0 }]);
+      window._mouseJustClicked = false;
+    }
+    if (keys.length > 0) return Scheduler.Event.NEXT;
+    return Scheduler.Event.FLIP_REPEAT;
+  }
+}
+function postTrainingRoutineEnd() {
+  return async function () {
+    postTrainingText.setAutoDraw(false);
+    postTrainingKey.stop();
     return Scheduler.Event.NEXT;
   }
 }
 
-
-var frameRemains;
-function trialRoutineEachFrame() {
+let blocksLoop, testLoop;
+function blocksLoopBegin(scheduler) {
   return async function () {
-    //--- Loop for each frame of Routine 'trial' ---
-    // get current time
-    t = trialClock.getTime();
-    frameN = frameN + 1;// number of completed frames (so 0 is the first frame)
-    // update/draw components on each frame
-
-    // *key_resp* updates
-    if (t >= 0 && key_resp.status === PsychoJS.Status.NOT_STARTED) {
-      // keep track of start time/frame for later
-      key_resp.tStart = t;  // (not accounting for frame time here)
-      key_resp.frameNStart = frameN;  // exact frame index
-
-      // keyboard checking is just starting
-      psychoJS.window.callOnFlip(function () { key_resp.clock.reset(); });  // t=0 on next screen flip
-      psychoJS.window.callOnFlip(function () { key_resp.start(); }); // start on screen flip
-      psychoJS.window.callOnFlip(function () { key_resp.clearEvents(); });
+    blocksLoop = new TrialHandler({ psychoJS, nReps: 1, method: TrialHandler.Method.SEQUENTIAL, trialList: [1, 2], name: 'blocksLoop' });
+    psychoJS.experiment.addLoop(blocksLoop);
+    for (const block of blocksLoop) {
+      let bSnap = blocksLoop.getSnapshot();
+      const testScheduler = new Scheduler(psychoJS);
+      scheduler.add(testLoopBegin(bSnap, testScheduler));
+      scheduler.add(testScheduler);
+      scheduler.add(testLoopEnd);
+      scheduler.add(breakRoutineBegin(bSnap));
+      scheduler.add(breakRoutineEachFrame());
+      scheduler.add(breakRoutineEnd());
+      scheduler.add(loopEndIteration(scheduler, bSnap));
     }
-    frameRemains = 0 + window.decisionTime - psychoJS.window.monitorFramePeriod * 0.75;// most of one frame period left
-    if (key_resp.status === PsychoJS.Status.STARTED && t >= frameRemains) {
-      // keep track of stop time/frame for later
-      key_resp.tStop = t;  // not accounting for scr refresh
-      key_resp.frameNStop = frameN;  // exact frame index
-      // update status
-      key_resp.status = PsychoJS.Status.FINISHED;
-      frameRemains = 0 + window.decisionTime - psychoJS.window.monitorFramePeriod * 0.75;// most of one frame period left
-      if (key_resp.status === PsychoJS.Status.STARTED && t >= frameRemains) {
-        // keep track of stop time/frame for later
-        key_resp.tStop = t;  // not accounting for scr refresh
-        key_resp.frameNStop = frameN;  // exact frame index
-        // update status
-        key_resp.status = PsychoJS.Status.FINISHED;
-        key_resp.status = PsychoJS.Status.FINISHED;
-      }
+    return Scheduler.Event.NEXT;
+  }
+}
+function testLoopBegin(bSnap, testScheduler) {
+  return async function () {
+    window.blockIndex = (typeof bSnap.thisN === 'number') ? (bSnap.thisN + 1) : 1;
+    let trialsArr = generateBlock(40, 10, 3);
+    testLoop = new TrialHandler({ psychoJS, nReps: 1, method: TrialHandler.Method.SEQUENTIAL, trialList: trialsArr, name: 'testLoop' });
+    psychoJS.experiment.addLoop(testLoop);
+    for (const trial of testLoop) {
+      let snapshot = testLoop.getSnapshot();
+      testScheduler.add(importConditions(snapshot));
+      testScheduler.add(trialRoutineBegin(snapshot, false));
+      testScheduler.add(trialRoutineEachFrame(false));
+      testScheduler.add(trialRoutineEnd(snapshot, false));
+      testScheduler.add(loopEndIteration(testScheduler, snapshot));
+    }
+    return Scheduler.Event.NEXT;
+  }
+}
+async function testLoopEnd() {
+  if (testLoop) psychoJS.experiment.removeLoop(testLoop);
+  return Scheduler.Event.NEXT;
+}
+async function blocksLoopEnd() {
+  if (blocksLoop) psychoJS.experiment.removeLoop(blocksLoop);
+  return Scheduler.Event.NEXT;
+}
 
+function importConditions(snapshot) {
+  return async function () {
+    window.currentTrial = snapshot;
+    return Scheduler.Event.NEXT;
+  }
+}
+function loopEndIteration(scheduler, snapshot) {
+  return async function () {
+    psychoJS.experiment.nextEntry(snapshot);
+    return Scheduler.Event.NEXT;
+  }
+}
+
+function trialRoutineBegin(snapshot, isTraining) {
+  return async function () {
+    window.trialClockArmed = false;
+    trialKey.clearEvents();
+    psychoJS.window.callOnFlip(function () {
+      trialKey.clock.reset();
+      trialKey.start();
+      trialKey.clearEvents();
+      window.trialClockArmed = true;
+    });
+    trialKey.keys = undefined; trialKey.rt = undefined;
+    let isGo = (window.currentTrial.condition === 'go');
+    window.trialCondition = window.currentTrial.condition;
+    window.trialResponded = false;
+    window.responseModality = null;
+    window.lateResponded = false;
+    window.lateRt = null;
+    window.lateModality = null;
+    window._touchJustStarted = false;
+    window._mouseJustClicked = false;
+    window.trialOnset = globalClock.getTime();
+    window.stimulusOnset = null;
+    window.trialNumber = (typeof snapshot.thisN === 'number') ? (snapshot.thisN + 1) : 0;
+
+    let activeStim = isGo ? goStim : nogoStim;
+    let inactiveStim = isGo ? nogoStim : goStim;
+    inactiveStim.setAutoDraw(false);
+    inactiveStim.status = PsychoJS.Status.FINISHED;
+    activeStim.status = PsychoJS.Status.NOT_STARTED;
+    window.activeStim = activeStim;
+
+    trialClock.reset();
+    return Scheduler.Event.NEXT;
+  }
+}
+function trialRoutineEachFrame(isTraining) {
+  return async function () {
+    if (psychoJS.experiment.experimentEnded || psychoJS.eventManager.getKeys({ keyList: ['escape'] }).length > 0) {
+      return quitPsychoJS(t('quit.escapeCompleted'), true);
+    }
+    let tTrial = trialClock.getTime();
+
+    if (tTrial >= 0 && window.activeStim.status === PsychoJS.Status.NOT_STARTED) {
+      window.stimulusOnset = globalClock.getTime();
+      window.activeStim.setAutoDraw(true);
+      window.activeStim.status = PsychoJS.Status.STARTED;
+    }
+    if (tTrial >= 0.5 && window.activeStim.status === PsychoJS.Status.STARTED) {
+      window.activeStim.setAutoDraw(false);
+      window.activeStim.status = PsychoJS.Status.FINISHED;
     }
 
-    // if key_resp is active this frame...
-    if (key_resp.status === PsychoJS.Status.STARTED) {
-      let theseKeys = key_resp.getKeys({ keyList: 'space', waitRelease: false });
+    if (window.trialClockArmed && tTrial <= 2.0 && !window.trialResponded) {
+      let keys = trialKey.getKeys({ keyList: RESPONSE_KEYS, waitRelease: false });
 
-      // Dotyk ekranu traktujemy jak naciśnięcie SPACJI (GO)
       if (window._touchJustStarted && window._touchCanvas) {
-        let fakeKey = {
-          name: 'space',
-          rt: key_resp.clock.getTime(),
-          duration: 0
-        };
-        theseKeys = theseKeys.concat([fakeKey]);
+        keys = keys.concat([{ name: 'touch', rt: trialKey.clock.getTime(), duration: 0 }]);
         window._touchJustStarted = false;
         window._touchPsychoX = null;
         window._touchPsychoY = null;
       }
+      if (window._mouseJustClicked && window._touchCanvas) {
+        keys = keys.concat([{ name: 'mouse', rt: trialKey.clock.getTime(), duration: 0 }]);
+        window._mouseJustClicked = false;
+      }
 
-      _key_resp_allKeys = _key_resp_allKeys.concat(theseKeys);
-      if (_key_resp_allKeys.length > 0) {
-        key_resp.keys = _key_resp_allKeys[_key_resp_allKeys.length - 1].name;  // just the last key pressed
-        key_resp.rt = _key_resp_allKeys[_key_resp_allKeys.length - 1].rt;
-        key_resp.duration = _key_resp_allKeys[_key_resp_allKeys.length - 1].duration;
-        // was this correct?
-        if (key_resp.keys == '') {
-          key_resp.corr = 1;
-        } else {
-          key_resp.corr = 0;
-        }
-        // a response ends the routine
-        continueRoutine = false;
+      if (keys.length > 0) {
+        trialKey.keys = keys[0].name;
+        trialKey.rt = keys[0].rt;
+        window.trialResponded = true;
+        if (keys[0].name === 'touch') window.responseModality = 'touch';
+        else if (keys[0].name === 'mouse') window.responseModality = 'mouse';
+        else window.responseModality = 'keyboard';
       }
     }
 
+    if (window.trialClockArmed && tTrial > 2.0 && tTrial <= 2.3 && !window.trialResponded && !window.lateResponded) {
+      let lateKeys = trialKey.getKeys({ keyList: RESPONSE_KEYS, waitRelease: false });
 
-    // *shapeStim* updates
-    if (t >= 0.0 && shapeStim.status === PsychoJS.Status.NOT_STARTED) {
-      shapeStim.tStart = t;
-      shapeStim.frameNStart = frameN;
-      shapeStim.setAutoDraw(true);
-    }
-
-    if (shapeStim.status === PsychoJS.Status.STARTED) {
-    }
-
-    frameRemains = 0.0 + window.decisionTime - psychoJS.window.monitorFramePeriod * 0.75;
-    if (shapeStim.status === PsychoJS.Status.STARTED && t >= frameRemains) {
-      shapeStim.tStop = t;
-      shapeStim.frameNStop = frameN;
-      shapeStim.status = PsychoJS.Status.FINISHED;
-      shapeStim.setAutoDraw(false);
-    }
-
-    // check for quit (typically the Esc key)
-    if (psychoJS.experiment.experimentEnded || psychoJS.eventManager.getKeys({ keyList: ['escape'] }).length > 0) {
-      return quitPsychoJS('The [Escape] key was pressed. Goodbye!', false);
-    }
-
-    // check if the Routine should terminate
-    if (!continueRoutine) {  // a component has requested a forced-end of Routine
-      routineForceEnded = true;
-      return Scheduler.Event.NEXT;
-    }
-
-    continueRoutine = false;  // reverts to True if at least one component still running
-    for (const thisComponent of trialComponents)
-      if ('status' in thisComponent && thisComponent.status !== PsychoJS.Status.FINISHED) {
-        continueRoutine = true;
-        break;
+      if (window._touchJustStarted && window._touchCanvas) {
+        lateKeys = lateKeys.concat([{ name: 'touch', rt: trialKey.clock.getTime(), duration: 0 }]);
+        window._touchJustStarted = false;
+        window._touchPsychoX = null;
+        window._touchPsychoY = null;
+      }
+      if (window._mouseJustClicked && window._touchCanvas) {
+        lateKeys = lateKeys.concat([{ name: 'mouse', rt: trialKey.clock.getTime(), duration: 0 }]);
+        window._mouseJustClicked = false;
       }
 
-    // refresh the screen if continuing
-    if (continueRoutine) {
-      return Scheduler.Event.FLIP_REPEAT;
-    } else {
+      if (lateKeys.length > 0) {
+        window.lateResponded = true;
+        window.lateRt = lateKeys[0].rt;
+        if (lateKeys[0].name === 'touch') window.lateModality = 'touch';
+        else if (lateKeys[0].name === 'mouse') window.lateModality = 'mouse';
+        else window.lateModality = 'keyboard';
+      }
+    }
+
+    if (tTrial >= 2.3) {
       return Scheduler.Event.NEXT;
     }
-  };
+    return Scheduler.Event.FLIP_REPEAT;
+  }
 }
-
-
-var pressed;
-var wasCorrect;
-function trialRoutineEnd(snapshot) {
+function trialRoutineEnd(snapshot, isTraining) {
   return async function () {
-    //--- Ending Routine 'trial' ---
-    for (const thisComponent of trialComponents) {
-      if (typeof thisComponent.setAutoDraw === 'function') {
-        thisComponent.setAutoDraw(false);
-      }
+    if (window.activeStim && typeof window.activeStim.setAutoDraw === 'function') {
+      window.activeStim.setAutoDraw(false);
     }
-    psychoJS.experiment.addData('trial.stopped', globalClock.getTime());
-    // --- OCENA WYNIKU I PRZYGOTOWANIE FEEDBACKU ---
+    trialKey.stop();
 
-    // 1. Sprawdź czy użytkownik nacisnął klawisz (zakładamy nazwę 'key_resp')
-    let pressed = false;
+    let pressed = window.trialResponded;
+    let rt = trialKey.rt;
+    let anticipatory = pressed && (typeof rt === 'number') && rt < 0.150;
 
-    if (typeof key_resp !== 'undefined' && key_resp.keys) {
-      if (Array.isArray(key_resp.keys) && key_resp.keys.length > 0) {
-        pressed = true;
-      } else if (typeof key_resp.keys === 'string' && key_resp.keys.length > 0) {
-        pressed = true;
-      }
-    }
-
-    // 2. Porównaj reakcję z warunkiem (Go/NoGo)
+    let isGo = (window.trialCondition === 'go');
     let wasCorrect = false;
-
-    if (window.trialCondition === 'go') {
-      // Warunek GO: Musi być reakcja
-      if (pressed) {
-        wasCorrect = true;
-      } else {
-        wasCorrect = false;
-      }
+    if (isGo) {
+      if (pressed) wasCorrect = true;
     } else {
-      // Warunek NOGO: Musi być BRAK reakcji
-      if (!pressed) {
-        wasCorrect = true;
-      } else {
-        wasCorrect = false;
-      }
+      if (!pressed) wasCorrect = true;
     }
 
-    // 3. Ustaw kolor dla następnej rutyny (feedback)
-    if (wasCorrect) {
-      window.feedbackColor = 'green';
-    } else {
-      window.feedbackColor = 'red';
+    window.lastCorrect = wasCorrect;
+    window.lastAnticipatory = anticipatory;
+
+    if (!isTraining) {
+      window.nousData.push({
+        participant: expInfo['participant'],
+        block: window.blockIndex,
+        trial: window.trialNumber,
+        trialGlobal: (window.blockIndex - 1) * 50 + window.trialNumber,
+        condition: window.trialCondition,
+        shape: isGo ? 'square' : 'triangle',
+        stimulusOnset: window.stimulusOnset,
+        pressed: pressed,
+        responseModality: window.responseModality,
+        rt: rt,
+        rt_ms: (typeof rt === 'number') ? Math.round(rt * 1000) : null,
+        anticipatory: anticipatory,
+        latePressed: window.lateResponded,
+        lateRt: window.lateRt,
+        lateRtMs: (typeof window.lateRt === 'number') ? Math.round(window.lateRt * 1000) : null,
+        lateModality: window.lateModality,
+        wasCorrect: wasCorrect
+      });
     }
 
-    // 4. Zapisz kluczowe dane do analizy
-    psychoJS.experiment.addData('figure_shown', window.currentFigure);
-    psychoJS.experiment.addData('figure_color', window.currentColor);
     psychoJS.experiment.addData('condition', window.trialCondition);
-    psychoJS.experiment.addData('was_correct', wasCorrect);
-    // was no response the correct answer?!
-    if (key_resp.keys === undefined) {
-      if (['None', 'none', undefined].includes('')) {
-        key_resp.corr = 1;  // correct non-response
-      } else {
-        key_resp.corr = 0;  // failed to respond (incorrectly)
-      }
-    }
-    // store data for current loop
-    // update the trial handler
-    if (currentLoop instanceof MultiStairHandler) {
-      currentLoop.addResponse(key_resp.corr, level);
-    }
-    psychoJS.experiment.addData('key_resp.keys', key_resp.keys);
-    psychoJS.experiment.addData('key_resp.corr', key_resp.corr);
-    if (typeof key_resp.keys !== 'undefined') {  // we had a response
-      psychoJS.experiment.addData('key_resp.rt', key_resp.rt);
-      psychoJS.experiment.addData('key_resp.duration', key_resp.duration);
-      routineTimer.reset();
-    }
+    psychoJS.experiment.addData('shape', isGo ? 'square' : 'triangle');
+    psychoJS.experiment.addData('pressed', pressed);
+    psychoJS.experiment.addData('response_modality', window.responseModality);
+    psychoJS.experiment.addData('rt', rt);
+    psychoJS.experiment.addData('anticipatory', anticipatory);
+    psychoJS.experiment.addData('latePressed', window.lateResponded);
+    psychoJS.experiment.addData('lateRt', window.lateRt);
+    psychoJS.experiment.addData('wasCorrect', wasCorrect);
 
-    key_resp.stop();
-    // the Routine "trial" was not non-slip safe, so reset the non-slip timer
-    routineTimer.reset();
-
-    // Routines running outside a loop should always advance the datafile row
-    if (currentLoop === psychoJS.experiment) {
-      psychoJS.experiment.nextEntry(snapshot);
-    }
     return Scheduler.Event.NEXT;
   }
 }
 
-
-var feedbackMaxDurationReached;
-var feedbackMaxDuration;
-var feedbackComponents;
 function feedbackRoutineBegin(snapshot) {
   return async function () {
-    TrialHandler.fromSnapshot(snapshot); // ensure that .thisN vals are up to date
-
-    //--- Prepare to start Routine 'feedback' ---
-    t = 0;
-    frameN = -1;
-    continueRoutine = true; // until we're told otherwise
-    // keep track of whether this Routine was forcibly ended
-    routineForceEnded = false;
-    feedbackClock.reset(routineTimer.getTime());
-    routineTimer.add(1.500000);
-    feedbackMaxDurationReached = false;
-    // update component parameters for each repeat
-    // Bez feedbacku – wyświetlamy tylko "..." w szarym kolorze
-    feedbackStim.setColor(new util.Color('darkgrey'));
-    feedbackStim.setText('...');
-    psychoJS.experiment.addData('feedback.started', globalClock.getTime());
-    feedbackMaxDuration = null
-    // keep track of which components have finished
-    feedbackComponents = [];
-    feedbackComponents.push(feedbackStim);
-
-    for (const thisComponent of feedbackComponents)
-      if ('status' in thisComponent)
-        thisComponent.status = PsychoJS.Status.NOT_STARTED;
+    if (window.lastCorrect) {
+      feedbackText.setText(t('feedback.correct'));
+      feedbackText.setColor(new util.Color('green'));
+    } else {
+      feedbackText.setText(t('feedback.wrong'));
+      feedbackText.setColor(new util.Color('red'));
+    }
+    feedbackText.setAutoDraw(true);
+    feedbackClock.reset();
     return Scheduler.Event.NEXT;
   }
 }
-
-
 function feedbackRoutineEachFrame() {
   return async function () {
-    //--- Loop for each frame of Routine 'feedback' ---
-    // get current time
-    t = feedbackClock.getTime();
-    frameN = frameN + 1;// number of completed frames (so 0 is the first frame)
-    // update/draw components on each frame
-
-    // *feedbackStim* updates
-    if (t >= 0.0 && feedbackStim.status === PsychoJS.Status.NOT_STARTED) {
-      // keep track of start time/frame for later
-      feedbackStim.tStart = t;  // (not accounting for frame time here)
-      feedbackStim.frameNStart = frameN;  // exact frame index
-
-      feedbackStim.setAutoDraw(true);
-    }
-
-
-    // if feedbackStim is active this frame...
-    if (feedbackStim.status === PsychoJS.Status.STARTED) {
-    }
-
-    frameRemains = 0.0 + 1.5 - psychoJS.window.monitorFramePeriod * 0.75;// most of one frame period left
-    if (feedbackStim.status === PsychoJS.Status.STARTED && t >= frameRemains) {
-      // keep track of stop time/frame for later
-      feedbackStim.tStop = t;  // not accounting for scr refresh
-      feedbackStim.frameNStop = frameN;  // exact frame index
-      // update status
-      feedbackStim.status = PsychoJS.Status.FINISHED;
-      feedbackStim.setAutoDraw(false);
-    }
-
-    // check for quit (typically the Esc key)
     if (psychoJS.experiment.experimentEnded || psychoJS.eventManager.getKeys({ keyList: ['escape'] }).length > 0) {
-      return quitPsychoJS('The [Escape] key was pressed. Goodbye!', false);
+      return quitPsychoJS(t('quit.escapeCompleted'), true);
     }
-
-    // check if the Routine should terminate
-    if (!continueRoutine) {  // a component has requested a forced-end of Routine
-      routineForceEnded = true;
-      return Scheduler.Event.NEXT;
-    }
-
-    continueRoutine = false;  // reverts to True if at least one component still running
-    for (const thisComponent of feedbackComponents)
-      if ('status' in thisComponent && thisComponent.status !== PsychoJS.Status.FINISHED) {
-        continueRoutine = true;
-        break;
-      }
-
-    // refresh the screen if continuing
-    if (continueRoutine && routineTimer.getTime() > 0) {
-      return Scheduler.Event.FLIP_REPEAT;
-    } else {
-      return Scheduler.Event.NEXT;
-    }
-  };
+    if (feedbackClock.getTime() >= 0.5) return Scheduler.Event.NEXT;
+    return Scheduler.Event.FLIP_REPEAT;
+  }
 }
-
-
 function feedbackRoutineEnd(snapshot) {
   return async function () {
-    //--- Ending Routine 'feedback' ---
-    for (const thisComponent of feedbackComponents) {
-      if (typeof thisComponent.setAutoDraw === 'function') {
-        thisComponent.setAutoDraw(false);
-      }
-    }
-    psychoJS.experiment.addData('feedback.stopped', globalClock.getTime());
-    if (routineForceEnded) {
-      routineTimer.reset();
-    } else if (feedbackMaxDurationReached) {
-      feedbackClock.add(feedbackMaxDuration);
-    } else {
-      feedbackClock.add(1.500000);
-    }
-    // Routines running outside a loop should always advance the datafile row
-    if (currentLoop === psychoJS.experiment) {
-      psychoJS.experiment.nextEntry(snapshot);
-    }
+    feedbackText.setAutoDraw(false);
     return Scheduler.Event.NEXT;
   }
 }
 
-
-function importConditions(currentLoop) {
+function breakRoutineBegin(snapshot) {
   return async function () {
-    psychoJS.importAttributes(currentLoop.getCurrentTrial());
+    if (blocksLoop.thisN === 1) return Scheduler.Event.NEXT;
+    breakKey.keys = undefined; breakKey.clearEvents(); breakKey.start();
+    breakText.setAutoDraw(true);
+    window._touchJustStarted = false;
+    window._mouseJustClicked = false;
     return Scheduler.Event.NEXT;
-  };
+  }
 }
+function breakRoutineEachFrame() {
+  return async function () {
+    if (psychoJS.experiment.experimentEnded || psychoJS.eventManager.getKeys({ keyList: ['escape'] }).length > 0) {
+      return quitPsychoJS(t('quit.escapeCompleted'), true);
+    }
+    if (blocksLoop.thisN === 1) return Scheduler.Event.NEXT;
+    let keys = breakKey.getKeys({ waitRelease: false });
 
+    if (window._touchJustStarted && window._touchCanvas) {
+      keys = keys.concat([{ name: 'space', rt: breakKey.clock.getTime(), duration: 0 }]);
+      window._touchJustStarted = false;
+    }
+    if (window._mouseJustClicked && window._touchCanvas) {
+      keys = keys.concat([{ name: 'space', rt: breakKey.clock.getTime(), duration: 0 }]);
+      window._mouseJustClicked = false;
+    }
+
+    if (keys.length > 0) return Scheduler.Event.NEXT;
+    return Scheduler.Event.FLIP_REPEAT;
+  }
+}
+function breakRoutineEnd() {
+  return async function () {
+    if (blocksLoop.thisN !== 1) {
+      breakText.setAutoDraw(false);
+      breakKey.stop();
+    }
+    return Scheduler.Event.NEXT;
+  }
+}
 
 async function quitPsychoJS(message, isCompleted) {
-  // Check for and save orphaned data
-  if (psychoJS.experiment.isEntryEmpty()) {
-    psychoJS.experiment.nextEntry();
-  }
+  if (typeof window.electronTest !== 'undefined' && isCompleted) {
+    let goTrials = 0, nogoTrials = 0;
+    let hits = 0, misses = 0, cr = 0, fa = 0;
+    let anticipatoryCount = 0;
+    let noResponseCount = 0;
+    let lateResponseCount = 0;
+    let sumHitRT = 0, countHitRT = 0;
+    let sumFaRT = 0, countFaRT = 0;
 
-  if (typeof window.electronTest !== 'undefined') {
-    if (isCompleted) {
-      let rawData = psychoJS.experiment._trialsData || [];
-      // tylko wiersze z prób (mają ocenę poprawności)
-      let allData = rawData.filter(trial => trial.hasOwnProperty('was_correct'));
-
-      let goTrials = 0;
-      let nogoTrials = 0;
-      let hits = 0;
-      let misses = 0;
-      let correctRejects = 0;
-      let falseAlarms = 0;
-
-      // Główne zmienne standardu Nous
-      let poprawneNacisniecia = 0;
-      let bledneNacisniecia = 0;
-      let wszystkieNacisniecia = 0;
-      let sumRT = 0;
-      let validRTCount = 0;
-
-      for (let trial of allData) {
-        let condition = trial.condition;
-        let wasCorrect = !!trial.was_correct;
-
-        // Czy w ogóle było naciśnięcie (klawisza / dotyku)?
-        let pressed = false;
-        let k = trial['key_resp.keys'] || (trial.key_resp && trial.key_resp.keys);
-        if (k !== undefined && k !== null) {
-          if (Array.isArray(k)) {
-            pressed = k.length > 0 && (k[0] !== '');
-          } else if (typeof k === 'string') {
-            pressed = k.length > 0;
-          }
-        }
-
-        // RT z próby
-        let currentRT = null;
-        let rt = trial['key_resp.rt'] || (trial.key_resp && trial.key_resp.rt);
-        if (rt !== undefined && rt !== null) {
-          if (Array.isArray(rt)) {
-            currentRT = rt[0];
-          } else {
-            currentRT = rt;
-          }
-        }
-
-        if (condition === 'go') {
-          goTrials++;
-          if (wasCorrect) {
-            hits++;
-          } else {
-            misses++;
-          }
-        } else if (condition === 'nogo') {
-          nogoTrials++;
-          if (wasCorrect) {
-            correctRejects++;
-          } else {
-            falseAlarms++;
-          }
-        }
-
-        wszystkieNacisniecia++;
-        if (wasCorrect) {
-          poprawneNacisniecia++;
+    for (let t of window.nousData) {
+      if (t.anticipatory) anticipatoryCount++;
+      if (!t.pressed) noResponseCount++;
+      if (t.latePressed) lateResponseCount++;
+      if (t.condition === 'go') {
+        goTrials++;
+        if (t.pressed) {
+          hits++;
+          if (!t.anticipatory && typeof t.rt === 'number') { sumHitRT += t.rt * 1000; countHitRT++; }
         } else {
-          bledneNacisniecia++;
+          misses++;
         }
-        if (pressed) {
-          if (typeof currentRT === 'number' && currentRT >= 0) {
-            sumRT += currentRT * 1000;
-            validRTCount++;
-          }
+      } else {
+        nogoTrials++;
+        if (t.pressed) {
+          fa++;
+          if (!t.anticipatory && typeof t.rt === 'number') { sumFaRT += t.rt * 1000; countFaRT++; }
+        } else {
+          cr++;
         }
       }
-
-      let totalTrials = goTrials + nogoTrials;
-      let totalCorrect = hits + correctRejects;
-      let sredniCzasReakcji = validRTCount > 0 ? Math.round(sumRT / validRTCount) : 0;
-      let accuracy = totalTrials > 0 ? Math.round((totalCorrect / totalTrials) * 100) : 0;
-      let faRate = nogoTrials > 0 ? Math.round((falseAlarms / nogoTrials) * 100) : 0;
-
-      let payload = {
-        testId: "GoNoGo_Figury",
-        subjectId: expInfo['participant'],
-        timestamp: new Date().toISOString(),
-
-        // Standaryzowane pola Nous
-        ilosc_poprawnych_nacisniec: poprawneNacisniecia,
-        ilosc_blednych_nacisniec: bledneNacisniecia,
-        ogolna_ilosc_nacisniec: wszystkieNacisniecia,
-        sredni_czas_reakcji: sredniCzasReakcji,
-
-        // Dodatkowe informacje
-        poziom_trudnosci: window.difficultyName || "Nieznany",
-        score: `Poprawne: ${poprawneNacisniecia} | Błędne: ${bledneNacisniecia} | Łącznie: ${wszystkieNacisniecia} | Skuteczność: ${accuracy}% | Śr. RT: ${sredniCzasReakcji} ms | Poziom: ${window.difficultyName}`,
-
-        statystyki: {
-          poprawne: totalCorrect,
-          wszystkie: totalTrials,
-          hits: hits,
-          misses: misses,
-          false_alarms: falseAlarms,
-          correct_rejections: correctRejects,
-          fa_rate_percent: faRate,
-          ustawiony_czas: window.decisionTime,
-          go_trials: goTrials,
-          nogo_trials: nogoTrials
-        },
-
-        wyniki: allData
-      };
-
-      console.log("Wysyłanie do Nous...", payload);
-      window.electronTest.sendResults(payload);
-    } else {
-      window.electronTest.close();
     }
+
+    let HR = hits / (goTrials || 1);
+    let FAR = fa / (nogoTrials || 1);
+
+    let HR_adj = HR; let FAR_adj = FAR;
+    if (HR_adj === 1) HR_adj = 1 - 1 / (2 * (goTrials || 1));
+    if (HR_adj === 0) HR_adj = 1 / (2 * (goTrials || 1));
+    if (FAR_adj === 1) FAR_adj = 1 - 1 / (2 * (nogoTrials || 1));
+    if (FAR_adj === 0) FAR_adj = 1 / (2 * (nogoTrials || 1));
+
+    function pNorm(p) {
+      let t = Math.sqrt(-2.0 * Math.log(Math.min(Math.max(p, 0.00001), 0.99999)));
+      let num = 2.515517 + 0.802853 * t + 0.010328 * t * t;
+      let den = 1.0 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t;
+      let z = t - num / den;
+      return p > 0.5 ? z : -z;
+    }
+
+    let dPrime = (pNorm(HR_adj) - pNorm(FAR_adj)).toFixed(2);
+    let avgHitRT = countHitRT > 0 ? Math.round(sumHitRT / countHitRT) : 0;
+    let avgFaRT = countFaRT > 0 ? Math.round(sumFaRT / countFaRT) : 0;
+
+    let totalCorrect = hits + cr;
+    let totalTrials = goTrials + nogoTrials;
+    let accuracy = totalTrials > 0 ? Math.round((totalCorrect / totalTrials) * 100) : 0;
+
+    let payload = {
+      testId: "GoNoGo_Figury",
+      subjectId: expInfo['participant'],
+      session: expInfo['session'],
+      timestamp: new Date().toISOString(),
+      ilosc_poprawnych_nacisniec: hits,
+      ilosc_blednych_nacisniec: fa,
+      ogolna_ilosc_nacisniec: hits + fa,
+      sredni_czas_reakcji: avgHitRT,
+      score: t('score', {
+        hits, go: goTrials, fa, nogo: nogoTrials, accuracy, d: dPrime, rtHits: avgHitRT, rtFa: avgFaRT,
+      }),
+      statystyki: {
+        go_trials: goTrials,
+        nogo_trials: nogoTrials,
+        hits: hits,
+        misses: misses,
+        false_alarms: fa,
+        correct_rejections: cr,
+        anticipatory_reactions: anticipatoryCount,
+        no_response: noResponseCount,
+        late_responses: lateResponseCount,
+        d_prime: parseFloat(dPrime),
+        avg_hit_rt_ms: avgHitRT,
+        avg_fa_rt_ms: avgFaRT,
+        accuracy_percent: accuracy
+      },
+      wyniki: window.nousData
+    };
+
+    console.log("Wysylanie do Nous...", payload);
+    window.electronTest.sendResults(payload);
+  } else if (typeof window.electronTest !== 'undefined') {
+    window.electronTest.close();
   }
 
   psychoJS.window.close();
-  psychoJS.quit({ message: message, isCompleted: isCompleted });
-
+  psychoJS.quit({ message, isCompleted });
   return Scheduler.Event.QUIT;
 }
