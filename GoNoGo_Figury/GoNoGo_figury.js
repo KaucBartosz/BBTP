@@ -340,6 +340,7 @@ function trialRoutineBegin(snapshot, isTraining) {
     window.trialCondition = window.currentTrial.condition;
     window.trialResponded = false;
     window.responseModality = null;
+    window.responseKey = null;
     window.lateResponded = false;
     window.lateRt = null;
     window.lateModality = null;
@@ -394,6 +395,7 @@ function trialRoutineEachFrame(isTraining) {
       if (keys.length > 0) {
         trialKey.keys = keys[0].name;
         trialKey.rt = keys[0].rt;
+        window.responseKey = keys[0].name;
         window.trialResponded = true;
         if (keys[0].name === 'touch') window.responseModality = 'touch';
         else if (keys[0].name === 'mouse') window.responseModality = 'mouse';
@@ -463,6 +465,7 @@ function trialRoutineEnd(snapshot, isTraining) {
         stimulusOnset: window.stimulusOnset,
         pressed: pressed,
         responseModality: window.responseModality,
+        responseKey: window.responseKey,
         rt: rt,
         rt_ms: (typeof rt === 'number') ? Math.round(rt * 1000) : null,
         anticipatory: anticipatory,
@@ -478,6 +481,7 @@ function trialRoutineEnd(snapshot, isTraining) {
     psychoJS.experiment.addData('shape', isGo ? 'square' : 'triangle');
     psychoJS.experiment.addData('pressed', pressed);
     psychoJS.experiment.addData('response_modality', window.responseModality);
+    psychoJS.experiment.addData('response_key', window.responseKey);
     psychoJS.experiment.addData('rt', rt);
     psychoJS.experiment.addData('anticipatory', anticipatory);
     psychoJS.experiment.addData('latePressed', window.lateResponded);
@@ -564,13 +568,21 @@ async function quitPsychoJS(message, isCompleted) {
     let goTrials = 0, nogoTrials = 0;
     let hits = 0, misses = 0, cr = 0, fa = 0;
     let anticipatoryCount = 0;
+    let keyboardResponses = 0, arrowResponses = 0, mouseResponses = 0, touchResponses = 0;
     let noResponseCount = 0;
     let lateResponseCount = 0;
     let sumHitRT = 0, countHitRT = 0;
     let sumFaRT = 0, countFaRT = 0;
 
+    const ARROW_KEYS = ['left', 'right', 'up', 'down'];
     for (let t of window.nousData) {
       if (t.anticipatory) anticipatoryCount++;
+      if (t.pressed) {
+        if (t.responseModality === 'mouse') mouseResponses++;
+        else if (t.responseModality === 'touch') touchResponses++;
+        else if (ARROW_KEYS.indexOf(t.responseKey) >= 0) arrowResponses++;
+        else keyboardResponses++;
+      }
       if (!t.pressed) noResponseCount++;
       if (t.latePressed) lateResponseCount++;
       if (t.condition === 'go') {
@@ -639,6 +651,10 @@ async function quitPsychoJS(message, isCompleted) {
         anticipatory_reactions: anticipatoryCount,
         no_response: noResponseCount,
         late_responses: lateResponseCount,
+        responses_keyboard: keyboardResponses,
+        responses_arrows: arrowResponses,
+        responses_mouse: mouseResponses,
+        responses_touch: touchResponses,
         d_prime: parseFloat(dPrime),
         avg_hit_rt_ms: avgHitRT,
         avg_fa_rt_ms: avgFaRT,
